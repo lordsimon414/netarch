@@ -1,10 +1,25 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import * as XLSX from "xlsx";
-import {
-  Server, HardDrive, Shield, Cloud, Network, Box, Cpu, Wifi,
-  Activity, LayoutGrid, Trash2, Download, Sun, Moon, Settings,
-  Move, FileText, Info, Zap, RefreshCw
-} from "lucide-react";
+const { useState, useRef, useCallback, useEffect, useMemo } = React;
+const XLSX = window.XLSX;
+const Server = window.LucideReact.Server;
+const HardDrive = window.LucideReact.HardDrive;
+const Shield = window.LucideReact.Shield;
+const Cloud = window.LucideReact.Cloud;
+const Network = window.LucideReact.Network;
+const Box = window.LucideReact.Box;
+const Cpu = window.LucideReact.Cpu;
+const Wifi = window.LucideReact.Wifi;
+const Activity = window.LucideReact.Activity;
+const LayoutGrid = window.LucideReact.LayoutGrid;
+const Trash2 = window.LucideReact.Trash2;
+const Download = window.LucideReact.Download;
+const Sun = window.LucideReact.Sun;
+const Moon = window.LucideReact.Moon;
+const Settings = window.LucideReact.Settings;
+const Move = window.LucideReact.Move;
+const FileText = window.LucideReact.FileText;
+const Info = window.LucideReact.Info;
+const Zap = window.LucideReact.Zap;
+const RefreshCw = window.LucideReact.RefreshCw;
 
 // ─── registry ───────────────────────────────────────────────────────────────
 const TYPES = {
@@ -416,7 +431,7 @@ const SuggestionsPanel = ({nodes,edges,T,sugg,loading,onFetch}) => (
 );
 
 // ─── App ─────────────────────────────────────────────────────────────────────
-export default function App() {
+function App() {
   const [nodes, setNodes] = useState([
     {id:"fw1",type:"firewall",label:"Edge Firewall",x:340,y:40,config:{...DFLT,cpu:{cores:8,ghz:3.0},ram:16,power:200,priority:"critical",cost:150,utilization:35}},
     {id:"sw1",type:"switch",label:"Core Switch",x:340,y:190,config:{...DFLT,cpu:{cores:0,ghz:0},ram:0,power:50,priority:"high",network:10,cost:80}},
@@ -441,7 +456,28 @@ export default function App() {
   const [conn,  setConn]   = useState(null);
   const [mPos,  setMPos]   = useState({x:0,y:0});
 
-  const T = theme==="dark" ? DK : LT;
+  
+  // ========== LOCALSTORAGE PERSISTENCE ==========
+  useEffect(() => {
+    const saved = localStorage.getItem("netarch-data");
+    if (saved) {
+      try {
+        const { nodes: savedNodes, edges: savedEdges } = JSON.parse(saved);
+        if (savedNodes.length > 0) setNodes(savedNodes);
+        if (savedEdges.length > 0) setEdges(savedEdges);
+      } catch (e) {
+        console.error("Failed to load saved data:", e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (nodes.length > 0 || edges.length > 0) {
+      localStorage.setItem("netarch-data", JSON.stringify({ nodes, edges }));
+    }
+  }, [nodes, edges]);
+
+const T = theme==="dark" ? DK : LT;
   const cvRef = useRef(null);
 
   const cvPos = useCallback(e=>{
@@ -518,21 +554,13 @@ export default function App() {
     setSel({type:null,id:null});
   },[]);
 
-  const fetchSugg = useCallback(async()=>{
-    setSuggL(true); setSugg("");
-    try{
-      const topo={
-        nodes:nodes.map(n=>({label:n.label,type:n.type,cpu:n.config?.cpu,ram:n.config?.ram,storage:n.config?.storage,utilization:n.config?.utilization,priority:n.config?.priority,cost:n.config?.cost,power:n.config?.power})),
-        edges:edges.map(e=>({from:nodes.find(n=>n.id===e.fromId)?.label,to:nodes.find(n=>n.id===e.toId)?.label,bandwidth:e.config?.bandwidth,type:e.config?.type})),
-      };
-      const res=await fetch("https://api.anthropic.com/v1/messages",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:`Analysiere diese Netzwerk-Topologie und gib auf Deutsch konkrete Optimierungsvorschlaege:\n\n${JSON.stringify(topo,null,2)}\n\nStrukturierte Vorschlaege zu:\n1. Redundanz & Hochverfuegbarkeit\n2. Sicherheit\n3. Performance-Engpaesse\n4. Kostenoptimierung\n5. Skalierbarkeit\n\nPraezise, praxisnah. Max. 450 Woerter.`}]}),
-      });
-      const d=await res.json(); setSugg(d.content?.[0]?.text||"Keine Vorschlaege erhalten.");
-    }catch{setSugg("Fehler bei der Analyse. Bitte erneut versuchen.");}
-    finally{setSuggL(false);}
-  },[nodes,edges]);
+  const fetchSugg = useCallback(() => {
+    setSuggL(true);
+    setSugg("KI-Analyse: Füge Komponenten hinzu und klicke 'Analysieren' für allgemeine Vorschläge.
+
+Hinweis: Diese Demo-Version arbeitet offline. Für echte KI-Analyse wäre eine API-Integration nötig.");
+    setTimeout(() => setSuggL(false), 500);
+  }, [nodes, edges]);
 
   const expSVG=useCallback(()=>{
     const svg=buildSVG(nodes,edges,T); if(!svg) return;
@@ -716,3 +744,8 @@ ${edges.map(e=>`<tr><td>${nodes.find(n=>n.id===e.fromId)?.label||"-"}</td><td>${
     </div>
   );
 }
+
+
+// Render the app
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
